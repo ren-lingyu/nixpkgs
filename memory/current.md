@@ -829,7 +829,150 @@ worktree is clean. This checkpoint associates the inspected diagnostics snapshot
 The two negative probes ran before commit; no full check, build or post-commit
 rerun was performed. Await the next instruction.
 
+## nix-flake-patched: upstream release-flake baseline
+
+The patched Nix package is a temporary workaround for two upstream
+nested-relative-flake-input bugs: #4811 (false circular imports) and #14762
+(wrong source tree when reusing locked inputs). Its base derivation now comes
+from a pinned upstream Nix release flake instead of the caller's Nixpkgs.
+
+### Motivation
+
+The previous base was selected from the caller's Nixpkgs (`nixVersions.nix_2_35`),
+so updating a consumer's Nixpkgs could change the patched Nix build environment
+even when the Nix source version stayed the same. The adopted goal is a stable
+patched Nix build baseline across ordinary consumer Nixpkgs updates, with an
+explicit, deliberate upgrade procedure.
+
+### Dependency model
+
+The local package subflake (`pkgs/flake.nix`) declares a version-specific
+upstream Nix release input:
+
+```nix
+nix-2_35_6 = {
+  url = "git+https://github.com/NixOS/nix.git?ref=refs/tags/2.35.6&shallow=1";
+};
+```
+
+The upstream release is Nix 2.35.6, currently locked to commit
+`4c9c2490ff10c6fc30f9675273af989569cf37da`.
+
+The release's own Nixpkgs input remains independent of the repository's general
+Nixpkgs input. It is currently the NixOS 26.05 release tarball locked to
+`6f06d204d8f2d8761d9da78778745974a3216381`. The general Nixpkgs input is
+maintained separately and currently follows nixpkgs-unstable at
+`2074cc672349f14240fb7ea90d509e0b643e9dd4`. Preserve the distinction between
+these dependency roles; do not make the upstream Nix flake's Nixpkgs input follow
+the caller's Nixpkgs.
+
+### Dependency injection boundary
+
+The package framework receives a system-to-derivation mapping, not the entire
+upstream Nix flake:
+
+```nix
+nix-2_35_6 = builtins.mapAttrs
+  (_: packages: packages.nix)
+  inputs.nix-2_35_6.packages;
+```
+
+The mapping is forwarded through `pkgs/pkgs/default.nix` and
+`mkOverlays.extraArgs`. The overlay selects the host system's derivation:
+
+```nix
+{ extraArgs }: final_: prev_: {
+  nix-flake-patched = final_.callPackage ./package.nix {
+    nix = extraArgs.nix-2_35_6.${final_.stdenv.hostPlatform.system};
+  };
+}
+```
+
+Rationale: interpret external flake outputs at the flake boundary; pass only the
+required values into the package framework; preserve an explicit per-system
+mapping; avoid accessing the upstream Nix flake's internal inputs from package
+overlays; continue using the caller's `callPackage` for the wrapper's ordinary
+arguments.
+
+The upstream Nix derivation supplies its own `appendPatches`, which retains its
+underlying package scope and build environment. The wrapper's `fetchpatch`, `lib`
+and test-construction dependencies still come from the caller's package set; do
+not claim that every dependency of the wrapper or its regression-check derivation
+is independent of the caller.
+
+### Superseded alternatives
+
+No longer current: selecting Nix from the caller's `nixVersions.nix_2_35`;
+pinning a separate Nixpkgs revision solely to obtain the desired Nix version;
+passing the complete upstream Nix flake through `extraArgs`; and accessing
+`nix-2_35_6.inputs.nixpkgs.legacyPackages` to obtain a separate `callPackage`.
+The selected release flake directly identifies the intended Nix source version
+and supplies its own locked build environment and packaging implementation.
+
+### Patches and maintenance rules
+
+Both patches remain necessary for the selected Nix 2.35.6 baseline.
+
+- #4811 false circular import detection: local patch
+  `pkgs/pkgs/nix-flake-patched/patches/fix-circular-import.patch`. Identical
+  relative flake-reference expressions can resolve to different source paths, so
+  comparing unresolved relative references alone can mislabel nested inputs as
+  circular. The local fix distinguishes resolved source paths while retaining
+  detection of real active-path cycles.
+- #14762 incorrect locked-source reuse: fetched from upstream commit
+  `3337ecd3b0ce0dea6200364ccb2afd82f43a692f` (PR #15982), fixed-output and
+  filtered to `src/libflake/flake.cc` via `fetchpatch`. Do not describe this as
+  already merged upstream unless a new inspection establishes that status.
+
+Upgrade procedure when intentionally upgrading the pinned Nix release: (1) select
+the new upstream release; (2) update the version-specific input and its
+references; (3) preserve the release's independent build dependencies; (4) recheck
+both patches against the selected source; (5) update the exact base-version
+assertion in the regression check; (6) run the regression suite; (7) remove each
+patch separately once its fix is included upstream; (8) update repository
+documentation and this memory. Ordinary Nixpkgs updates must not implicitly
+upgrade the patched Nix baseline. Preserve the package interfaces `baseNix`,
+`patches`, and `tests.regressions`.
+
+### Verification
+
+The regression suite constructs four variants (unmodified base, circular-only,
+nested-only, combined) and now asserts `base.version == "2.35.6"`. The owner
+reported that tests passed after migrating to the upstream release flake. The
+final project source and lock graph were inspected, confirming the dependency
+separation and the system-to-derivation mapping.
+
+Keep distinct: user-reported test success, source/lock inspection, and anything
+not actually performed. Do not infer from the latest lock-only commit that every
+check was rerun against that exact commit, and do not record cross-Nixpkgs
+derivation identity as an established result unless that comparison was actually
+performed. A useful additional verification, if not already recorded, is to
+compare the patched package's `drvPath` and `outPath` under two distinct general
+Nixpkgs revisions while retaining the same pinned upstream Nix release. Occasional
+non-blocking warnings were observed during validation; their precise causes and
+disposition are not established, so do not invent a warning diagnosis or claim
+every warning is resolved.
+
+### Deferred platform-support issue
+
+The root flake and local package subflake still declare
+`systems = inputs.nixpkgs.lib.systems.flakeExposed`, chosen for convenience
+rather than after a systematic assessment. The pinned upstream Nix 2.35.6 flake
+provides native package outputs for x86_64-linux, aarch64-linux, i686-linux,
+x86_64-darwin and aarch64-darwin; `flakeExposed` is broader, and the mismatch
+causes an actual evaluation problem (user-confirmed). This is known and
+intentionally deferred, not part of the completed migration. Keep distinct: the
+systems this repository exposes, the systems selected by `lib.mkFlake` consumers,
+and the actual platform support of shared packages and development tools.
+Restricting the repository's own outputs to x86_64-linux was proposed but has not
+been adopted.
+
 ## nix-flake-patched: implementation and README committed
+
+Superseded below: this section records the original 2.35.3 acceptance history and
+the earlier pinned-Nixpkgs base selection. The current baseline is the upstream
+Nix 2.35.6 release flake described above; the version-specific and pinned-Nixpkgs
+statements below are superseded.
 
 Completed follow-up: the owner rejected the default-package/legacy-export equality
 assertion and redundant defaultNix argument, changed flake.nix to pass
