@@ -1,6 +1,6 @@
 # Current project state
 
-## Patched Nix workaround: removed and validated; awaiting project commit
+## Patched Nix workaround: removed, validated and committed
 
 The owner requested removing the nix-flake-patched packaging, default devShell
 and tests because builtins.getFlake now avoids the nested path subflake setup.
@@ -34,10 +34,21 @@ treefmt-check derivation built, traversed 179 files, processed 175 and reported
 one sandbox formatting change while passing. Do not claim whole-repository zero
 formatting changes: only the six scoped worktree targets had zero changes, and
 the sandbox change was not synchronized back or identified. No unrelated
-formatting repair was attempted. git diff --check passed; no project staging or
-commit was performed. Fourteen changed/deleted project files remain unstaged for
-owner review. Historical workaround descriptions below are superseded for the
-current project by this removal; their prior evidence is retained as history.
+formatting repair was attempted. git diff --check passed.
+
+The owner staged and committed the fourteen changes as
+`chore(nix-flake-patched): remove the obsolete workaround`. This classification
+reflects retirement of an obsolete workaround; build(flake) was rejected because
+packaging mechanics were not the primary semantic purpose and flake was too
+broad a scope. The final message names pkgs/flake.nix directly for the removed
+input. Read-only inspection confirms the seven modified file blobs/modes and
+seven deletions match the reviewed staged change, with no other changed paths.
+Project status is clean. No project staging/commit or post-commit runtime rerun
+was performed by the agent. No implementation or validation work remains for
+this task; the sandbox formatting observation above is still unresolved and
+must not be represented as worktree formatting changes. Historical workaround
+descriptions below are superseded for the current project by this removal;
+their prior evidence is retained as history.
 
 ## Generic mkOverlays exposure: committed and validated
 
