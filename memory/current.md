@@ -1,5 +1,68 @@
 # Current project state
 
+## ast-grep source constraints: implemented and validated, awaiting review
+
+The owner requested adding an ast-grep formatter alongside nixfmt to the shared
+treefmt configuration. Use internal Nix attrset rule collections serialized with
+builtins.toJSON and delivered through --inline-rules; no new checker executable,
+runtime config files or downstream public options. Reject literal complete ..
+components anywhere in Nix relative, absolute, home-relative, lookup and
+interpolated paths. Respect interpolation boundaries and legitimate dot names;
+ordinary string/comment content and dynamic evaluation are outside scope.
+Diagnostics must fail checks, have no autofix and cannot be waived by suppression
+comments. Add self-contained package-owned tests and synchronize README/CHANGELOG.
+
+Recovery found healthy formal GAW and clean project/memory worktrees. Current
+shared configuration is pkgs/pkgs/treefmt-wrapper/config.nix, not the retired
+pkgs/modules path. Preserve the existing passthru.tests.bibtex and its suite,
+as well as independent mkChecks API tests.
+Locked ast-grep is 0.51.2. AST probes confirmed path_expression/hpath_expression
+contain path_fragment/interpolation siblings; lookup paths are spath_expression.
+Rules inspect literal fragment components and use first/last sibling boundaries
+to avoid treating interpolation as slash/end. Explicit paths nested inside
+interpolation expressions remain checked; string values are not evaluated.
+The CLI has no suppression-disable flag. An ordinary ID is bypassed by targeted
+comments even with no-suppress-all. Implementation uses a comma-bearing mandatory
+ID (suppression lists cannot name it) plus --error=no-suppress-all for blanket
+suppression. Verified both mechanisms against actual upstream CLI; no patched
+tool, wrapper checker or runtime config file is needed. Internal rules live in
+ast-grep-rules.nix and config serializes each attrset to JSON, joining documents.
+The package exposes tests.ast-grep and the independent ast-grep suite selects it;
+existing BibTeX suite is preserved. Initial native integration run passed 91/92
+cases; batch coverage failed because a non-Nix fixture triggered unmatched=fatal
+while selecting only ast-grep, aborting tree traversal. The selected-formatter
+test now uses unmatched=info without changing production defaults. Actual wrapper
+regressions initially passed 93/93. Additional root/end/interpolation boundaries
+and suppression combinations bring the final suite to 110/110, freshly passing
+after strengthening failure assertions to require real error diagnostic headers.
+Fixtures are parsed independently to reject tree-sitter ERROR recovery; scanner
+checks compare bytes, mode, inode, mtime and file sets. Existing BibTeX regressions
+freshly pass 10/10. Full flake check passes on x86_64-linux; other systems were
+omitted and unrelated checks may reuse cache. Final treefmt traversed 184 files,
+processed 180 and changed none. Earlier formatting changed one snapshot file;
+the owner reported an accidental edit and restored it. The final complete file
+set, bytes and modes of all 184 project sources match the validation snapshot.
+No unrelated project repair or post-commit validation is claimed.
+
+Per owner steering, rule regexes use Nix indented strings for readable escaping.
+config.nix registers ast-grep with priority=1 (after nixfmt), Nix-only includes,
+scan/--inline-rules/--error=no-suppress-all and trailing -- for filenames. Rules
+are an internal attrset collection; each receives severity=error and a ,mandatory
+ID suffix. No extra runtime checker, rule config output or new public option.
+Tests live under treefmt-wrapper/tests/ast-grep; a separate tests/suites/ast-grep
+entry selects prev.treefmt-wrapper.tests.ast-grep. tests/default.nix expected
+names includes ast-grep; root scope arguments and existing BibTeX entry unchanged.
+README and CHANGELOG describe worktree behavior, boundaries and test organization;
+the previously deferred noncanonical CHANGELOG header and TODO state are preserved.
+Ordinary diff --check passes. Ten intended project files changed (five new),
+all remain unstaged; no lockfile or project Git history was changed.
+The owner authorized repeated 120s locked ast-grep builds, 30s CLI/AST/rule probes,
+and 120s formatting, wrapper regression builds and full flake checks in
+tmp/ast-grep-source. No project staging or history mutation is authorized.
+Implementation, documentation and authorized verification are complete. Await
+owner review; new files must be included before using a normal Git-filtered flake
+source. Retained tmp/ast-grep-source provides the exact validated source snapshot.
+
 ## Patched Nix workaround: removed, validated and committed
 
 The owner requested removing the nix-flake-patched packaging, default devShell
