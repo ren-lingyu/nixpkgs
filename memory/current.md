@@ -1,6 +1,6 @@
 # Current project state
 
-## Current task: remove the patched Nix workaround
+## Patched Nix workaround: removed and validated; awaiting project commit
 
 The owner requested removing the nix-flake-patched packaging, default devShell
 and tests because builtins.getFlake now avoids the nested path subflake setup.
@@ -15,13 +15,29 @@ Nix 2.35/path-valued-getFlake evaluator requirement and release state/header.
 No generic formatter patch exclusions or file-tracking rules were removed:
 elisp-autofmt still uses a patch. Independent test assembly fixtures are untouched.
 
-Source/documentation edits pass git diff --check. Private pkgs/flake.lock still
-needs pruning of the removed release input and its exclusive transitive nodes;
-retain all remaining locked revisions and keep root flake.lock unchanged. Await
-authorization for lock regeneration, scoped formatting and full flake check.
-No Nix command or project staging has run for this new task yet. Remaining
-references to the workaround are in the not-yet-pruned private lock and historical
-GAW knowledge; former active descriptions below refer to the pre-removal state.
+The owner authorized repeated lock regeneration, scoped formatting and full
+flake check. The initial lock command used unsupported --flake and failed without
+writing; local help confirmed the positional flake-url interface. With explicit
+corrected-command authorization, timeout 120s nix flake lock path:./pkgs succeeded.
+The private lock pruned the Nix release and its exclusive transitive graph,
+renaming retained nixpkgs_2 to nixpkgs. Direct data comparison confirms all six
+retained dependency nodes are unchanged modulo that name; root flake.lock is
+byte-identical to HEAD. No remaining source/documentation/lock references to the
+removed package, input, devShell or overlay group were found in the project.
+
+Scoped nix fmt over flake.nix, pkgs/flake.nix, pkgs/pkgs/default.nix,
+tests/default.nix, README.org and CHANGELOG.org passed (six formatted, zero
+changed). Full nix flake check --no-write-lock-file -L passed on x86_64-linux;
+incompatible systems were omitted. The nix-flake-patched check is absent; remaining
+test derivations match the previous checked state and reused cache. One fresh
+treefmt-check derivation built, traversed 179 files, processed 175 and reported
+one sandbox formatting change while passing. Do not claim whole-repository zero
+formatting changes: only the six scoped worktree targets had zero changes, and
+the sandbox change was not synchronized back or identified. No unrelated
+formatting repair was attempted. git diff --check passed; no project staging or
+commit was performed. Fourteen changed/deleted project files remain unstaged for
+owner review. Historical workaround descriptions below are superseded for the
+current project by this removal; their prior evidence is retained as history.
 
 ## Generic mkOverlays exposure: committed and validated
 
