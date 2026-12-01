@@ -2,7 +2,6 @@
   sources,
   llib,
   treefmt-nix-lib,
-  nix-2_35_6,
 }:
 {
   overlays = llib.packages.mkOverlays {
@@ -20,14 +19,10 @@
         ];
       };
 
-      nix = {
-        include = [ "nix-flake-patched" ];
-      };
-
       legacy = {
         export = true;
       };
     };
-    extraArgs = { inherit sources treefmt-nix-lib nix-2_35_6; };
+    extraArgs = { inherit sources treefmt-nix-lib; };
   };
 }

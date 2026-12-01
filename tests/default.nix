@@ -2,7 +2,6 @@
   llib,
   lib,
   pkgs,
-  nix-flake-patched,
   gitignore-fmt,
   org-fmt,
   text-fmt,
@@ -23,7 +22,6 @@ let
         llib
         lib
         pkgs
-        nix-flake-patched
         gitignore-fmt
         org-fmt
         text-fmt
@@ -36,7 +34,6 @@ let
     [
       "gitignore-fmt"
       "mergeAttrsRecursive"
-      "nix-flake-patched"
       "org-fmt"
       "text-fmt"
       "treefmt-wrapper"

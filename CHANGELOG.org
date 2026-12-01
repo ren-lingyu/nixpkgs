@@ -49,12 +49,6 @@ Evaluation requires Nix 2.35 or another evaluator supporting path values in
   preserving other bytes including whitespace and blank lines. Reject NUL
   and inputs whose normalization would not be idempotent.
 
-**** Development environment
-Provide a =nix= development shell using patched Nix to address false circular
-imports and incorrect locked-source reuse with nested relative inputs.
-The patched Nix uses a pinned upstream release flake with its own locked build
-dependencies, independently of the caller's Nixpkgs.
-
 *** =lib.mkOverlays=
 - Construct named overlay extensions from directory trees, with caller-supplied
   implicit rules and constructor arguments, for downstream domain-specific uses.

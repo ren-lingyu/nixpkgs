@@ -56,15 +56,10 @@
 
                 legacyPackages = pkgs.legacyPackages;
 
-                packages = {
-                  nix = pkgs.nix-flake-patched;
-                };
-
                 checks = import ./tests {
                   inherit llib;
                   pkgs = import inputs.nixpkgs { inherit system; };
                   lib = pkgs.lib;
-                  nix-flake-patched = pkgs.nix-flake-patched;
                   gitignore-fmt = pkgs.gitignore-fmt;
                   org-fmt = pkgs.org-fmt;
                   text-fmt = pkgs.text-fmt;
