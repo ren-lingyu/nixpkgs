@@ -1,6 +1,6 @@
 # Current project state
 
-## ast-grep source constraints: three rules implemented and validated, awaiting review
+## ast-grep source constraints: committed and validated
 
 The owner requested AST source constraints in the existing treefmt pipeline,
 then added two rules to the original parent-path check and requested test/document
@@ -57,18 +57,34 @@ changed none. Whole-snapshot formatting traversed 184 files, processed 180 and
 reported one changed file, but subsequent comparisons found no content difference
 from the project. Do not claim whole-repository zero changes from that log.
 All 184 source paths, bytes and modes match tmp/ast-grep-source; diff --check passes.
-No project Git commit, post-commit runtime test or lockfile update is claimed.
+Validation ran before the owner's project commit; no agent-executed project
+commit, post-commit runtime rerun or lockfile update is claimed.
 
 README/CHANGELOG describe all three rules, format-then-check behavior, scanner
 immutability, native regressions and unchanged public-interface boundaries.
 The existing noncanonical CHANGELOG header and TODO version state/time remain
 untouched, per the previously deferred header synchronization.
-The owner staged the initial ten-file feature before adding the two new rules.
-Preserve that index: subsequent rule/config/test/document updates remain unstaged;
-the agent did not stage or unstage project files during this follow-up.
-Implementation/review, requested test/document updates and authorized verification
-are complete. Await owner review/staging; use the full worktree rather than its
-older index as the final implementation baseline.
+The owner first staged the initial feature, then subsequently staged all ten
+final implementation/test/document paths and requested a commit message. Reviewed
+the complete staged diff (473 additions, three deletions); it is coherent as one
+shared formatter feature and staged whitespace checks pass. All ten staged files
+match the validated snapshot; no unstaged project changes remain. tmp/commit.md
+contains `feat(treefmt): enforce Nix source constraints with ast-grep`, with
+Chinese bullets for integration/order, three rules, mandatory diagnostics,
+package-owned mkChecks regressions and README/CHANGELOG synchronization. At the
+owner's request, refined the path bullet to explicitly prohibit lookup, absolute
+and home-relative literals in addition to requiring ./ for relative literals.
+Lookup/home paths have dedicated spath_expression/hpath_expression nodes;
+absolute and ordinary relative paths share path_expression, distinguished by
+their literal prefix rather than a separate absolute-path AST kind.
+
+The owner committed all ten files under the prepared title/body. Read-only
+verification confirms the complete committed tree's 184 paths, bytes and modes
+match the validated snapshot exactly. Project worktree is clean. No project
+staging/unstaging or commit was performed by the agent during this follow-up.
+Implementation, documentation, review and commit verification are complete;
+await the next objective. Tests ran before commit against identical content,
+not after; no additional runtime rerun was needed solely to verify the commit.
 
 ## Patched Nix workaround: removed, validated and committed
 
