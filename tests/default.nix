@@ -40,7 +40,7 @@ let
       "org-fmt"
       "text-fmt"
       "treefmt-wrapper"
-      "overlays"
+      "mkOverlays"
       "packages"
     ]
     ++ builtins.attrNames directChecks_

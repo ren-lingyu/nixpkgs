@@ -35,6 +35,7 @@
               lib = {
                 inherit (llib)
                   mkFlake
+                  mkOverlays
                   mergeAttrsRecursive
                   packages
                   tests

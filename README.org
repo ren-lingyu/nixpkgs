@@ -107,7 +107,36 @@ settings and exclusions, configure the flake formatter and do not change
 
 * Shared library
 The flake's =lib= output provides functions for use by other repositories.
-It contains =mkFlake=, =mergeAttrsRecursive=, =packages= and =tests=.
+It contains =mkFlake=, =mkOverlays=, =mergeAttrsRecursive=, =packages= and =tests=.
+
+** Directory-based overlay construction
+=lib.mkOverlays= is the general mechanism for constructing overlay extensions
+from a directory tree. Downstream projects can use it to define their own domain
+rules, independently of the package organization in =lib.packages.mkOverlays=
+and the check assembly in =lib.tests.mkChecks=.
+
+#+begin_src nix
+  inputs.personal-nixpkgs.lib.mkOverlays {
+    root = ./definitions;
+    overlayFile = "overlay.nix";
+    implicitOverlays = { };
+    extraArgs = { inherit inputs; };
+  }
+#+end_src
+
+=root= and =overlayFile= are required. =implicitOverlays= and =extraArgs= default
+to ={ }=. The result is an attribute set of standard =final: prev: { ... }=
+overlays, named after immediate child directories with matching definitions or
+descendants. Callers choose how to compose and apply them and interpret the
+resulting scope; this function does not assemble checks or export packages.
+
+Definitions use the constructor protocol described under Overlay conventions
+below. =implicitOverlays= maps immediate child directory names to fallback
+constructors, used only when that child has descendant definitions and no
+explicit overlay file. Explicit definitions take precedence. No Emacs or TeX
+rules are supplied by default, and no package groups are added. Automatic nested
+namespaces require a scope providing =newScope= unless an existing namespace
+provides =overrideScope=.
 
 ** Recursive attribute-set merge
 =lib.mergeAttrsRecursive= takes a named configuration argument followed by a
@@ -518,10 +547,9 @@ The source is organized as follows:
 
 The root exports =lib=, =packages=, =legacyPackages=, =devShells=, =formatter=
 and =checks=. This output inventory does not expand the public interface defined
-above. Its public =lib= contains =mkFlake=, =mergeAttrsRecursive=,
-=packages= and =tests=.
-The subflake's library additionally contains =overlays.mkOverlays= for internal
-use, including the generic overlay suite; the root does not export that entry.
+above. Its public =lib= contains =mkFlake=, =mkOverlays=,
+=mergeAttrsRecursive=, =packages= and =tests=. The private subflake forwards
+the same library entries to the root.
 
 For internal development, the filesystem library can also be imported directly
 with a caller-supplied Nixpkgs =lib=; this source-level import is outside the
@@ -758,10 +786,10 @@ function and list values, derivation-shaped leaves, input validation, and
 laziness. It returns named boolean results on success and reports failed case
 names in an error. The derivation cases do not build real packages.
 
-The =overlays= suite tests the shared internal aggregator independently of
-package-specific rules: discovery, ordinary overlays and factories, implicit-rule
+The =mkOverlays= suite tests directory-based overlay construction independently
+of package-specific rules: discovery, ordinary overlays and factories, implicit-rule
 precedence, scope dependency resolution, namespace collisions, and custom overlay
-filenames. It calls =llib.overlays.mkOverlays= through the subflake library.
+filenames. It calls =llib.mkOverlays= through the subflake library.
 The package API supplies its domain rules to that same aggregator.
 
 The =packages= suite covers implicit and explicit rule selection, namespace and
@@ -811,7 +839,7 @@ paths. Three extracted =pkgs.writeText= checks under =testApi/= are also built
 through the flake. The API suite and these real checks are supplied as existing
 =checks= at the root, independently of ordinary-suite discovery. The root also requires
 the complete output names to match the existing API checks plus =mergeAttrsRecursive=,
-=overlays=, =packages=, =gitignore-fmt=, =org-fmt=, =text-fmt=,
+=mkOverlays=, =packages=, =gitignore-fmt=, =org-fmt=, =text-fmt=,
 =nix-flake-patched= and =treefmt-wrapper=, so missing or unexpected checks fail
 evaluation.
 Adding an ordinary suite also requires updating this expected-name set.
@@ -843,6 +871,6 @@ merge suite's report directly:
 #+begin_src sh
   nix build .#checks.x86_64-linux.mergeAttrsRecursive
   nix build .#checks.x86_64-linux.packages
-  nix build .#checks.x86_64-linux.overlays
+  nix build .#checks.x86_64-linux.mkOverlays
   nix build .#checks.x86_64-linux.testApi
 #+end_src

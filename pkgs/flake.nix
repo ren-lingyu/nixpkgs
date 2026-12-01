@@ -39,7 +39,7 @@
       lib = {
         inherit (llib)
           mergeAttrsRecursive
-          overlays
+          mkOverlays
           packages
           tests
           ;

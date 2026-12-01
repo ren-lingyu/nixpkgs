@@ -55,6 +55,10 @@ imports and incorrect locked-source reuse with nested relative inputs.
 The patched Nix uses a pinned upstream release flake with its own locked build
 dependencies, independently of the caller's Nixpkgs.
 
+*** =lib.mkOverlays=
+- Construct named overlay extensions from directory trees, with caller-supplied
+  implicit rules and constructor arguments, for downstream domain-specific uses.
+
 *** =lib.mergeAttrsRecursive=
 - Merge attribute sets recursively with conflict diagnostics and optional
   later-entry override precedence.
