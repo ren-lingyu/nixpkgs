@@ -1,6 +1,6 @@
 # Current project state
 
-## Generic mkOverlays exposure: implemented; validation pending
+## Generic mkOverlays exposure: implemented and validated; staged by owner
 
 The owner approved the small change summarized in conversation. Filesystem lib
 now inherits mkOverlays directly from overlayTree; private and root flake libs
@@ -31,19 +31,24 @@ task without asking again. The 600s formatting retry completed successfully:
 eight files formatted, zero changed. All 186 snapshot files still match the
 project, so no formatting synchronization was needed. git diff --check passed.
 
-The owner then offered to perform the first formatting/full check manually if
-downloads were clearly stalling, with the agent rerunning afterward. The formatter
-had just finished when cancellation was considered, so no process was stopped.
-The 600s full-check retry has NOT been started; await the owner's manual first
-full check, then repeat formatting/full validation to obtain final results.
-The owner subsequently staged the changes manually, making the renamed suite
-visible to Git flake source filtering, and will run initial formatting/full check
-directly in the project worktree. The isolated snapshot is no longer required;
-it must be refreshed if used after further owner edits. No project staging was
-performed by the agent. Await the owner's completion before rerunning checks;
-select commands against the current worktree under the task's authorization
-boundary rather than checking a stale source snapshot. Keep
-independent mkChecks assembly tests and all existing case assertions unchanged.
+The owner staged all changes and manually completed initial worktree formatting
+and full check, then explicitly requested one final run of each by the agent.
+Executed timeout 600s nix fmt and timeout 600s nix flake check
+--no-write-lock-file -L directly in the project worktree. Both exited zero:
+formatter traversed 186 files, emitted 181, formatted zero and changed zero;
+flake check evaluated the renamed mkOverlays check plus all expected checks,
+reported running 0 flake checks and all checks passed. This final run reused
+cached results; it is not a claim of fresh test execution. Only x86_64-linux
+was checked; incompatible systems were omitted. git diff --check passed and
+git diff --name-only was empty afterward. No lockfile, project source or index
+change was introduced by final validation. Independent mkChecks assembly tests
+and all existing case assertions remain unchanged.
+
+The implementation/documentation/rename changes remain staged by the owner,
+awaiting review or commit direction; the agent did not stage or commit project
+files. The old isolated source snapshot is no longer needed for current checks
+and must be refreshed before reuse after any further edits. No new tests or
+broader validation are needed unless changes or failures justify them.
 
 ### Inspection baseline and rationale
 
