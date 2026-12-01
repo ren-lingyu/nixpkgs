@@ -23,11 +23,26 @@ namespace; root names are mergeAttrsRecursive, mkFlake, mkOverlays, packages,
 tests. Formatting timed out fetching Emacs/Prettier before processing files.
 Full flake check evaluated the new mkOverlays report and all x86_64-linux checks
 successfully, then timed out while fetching build dependencies (exit 124).
-Neither command is claimed to have completed; no assertion failure was reported.
+Neither 120s command completed; no assertion failure was reported.
 All 186 snapshot files matched worktree bytes after the first timeout. Requested
-permission to retry those two commands once with 600s limits; do not auto-retry
-on timeout. After successful formatting, synchronize only the eight authorized
-formatter targets back and compare the complete source snapshot again. Keep
+permission to retry those two commands once with 600s limits; the owner approved
+and subsequently authorized deciding further timeout increases/retries for this
+task without asking again. The 600s formatting retry completed successfully:
+eight files formatted, zero changed. All 186 snapshot files still match the
+project, so no formatting synchronization was needed. git diff --check passed.
+
+The owner then offered to perform the first formatting/full check manually if
+downloads were clearly stalling, with the agent rerunning afterward. The formatter
+had just finished when cancellation was considered, so no process was stopped.
+The 600s full-check retry has NOT been started; await the owner's manual first
+full check, then repeat formatting/full validation to obtain final results.
+The owner subsequently staged the changes manually, making the renamed suite
+visible to Git flake source filtering, and will run initial formatting/full check
+directly in the project worktree. The isolated snapshot is no longer required;
+it must be refreshed if used after further owner edits. No project staging was
+performed by the agent. Await the owner's completion before rerunning checks;
+select commands against the current worktree under the task's authorization
+boundary rather than checking a stale source snapshot. Keep
 independent mkChecks assembly tests and all existing case assertions unchanged.
 
 ### Inspection baseline and rationale
