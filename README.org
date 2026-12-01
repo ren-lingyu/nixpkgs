@@ -74,7 +74,7 @@ these repository-specific exclusions are not inherited by consumers.
 
 | Files                    | Formatter                                                                                       |
 |--------------------------+-------------------------------------------------------------------------------------------------|
-| Nix                      | nixfmt, width 100, indent 2, strict mode.                                                       |
+| Nix                      | nixfmt, width 100, indent 2, strict mode; ast-grep checks path literals and bare URI literals.  |
 | Shell                    | shfmt, indent 2, simplification disabled.                                                       |
 | Prettier-supported files | prettier, width 100, tab width 2, preserved prose wrapping and LF endings.                      |
 | Haskell                  | fourmolu.                                                                                       |
@@ -88,6 +88,35 @@ these repository-specific exclusions are not inherited by consumers.
 | Org (=.org=)             | org-fmt, using Emacs's native Org parser and serializer.                                        |
 | BibTeX (=.bib=)          | bibtex-tidy, indent 2, field alignment 14 and blank lines between entries.                      |
 | Gitignore files          | gitignore-fmt, matching root and nested =gitignore=, =.gitignore= and =*.gitignore= files.      |
+
+The =ast-grep= entry checks root and nested =.nix= files after =nixfmt= with
+three mandatory rules:
+
+- =nix-no-parent-path= rejects explicit complete =..= components anywhere in
+  relative, absolute, home-relative and lookup paths, including literal parts
+  of interpolated paths.
+- =nix-require-relative-path-prefix= requires all path literals to start with
+  =./=. Bare relative paths such as =dir/file=, absolute paths, home-relative
+  paths and lookup paths such as =<nixpkgs>= are rejected, even without =..=.
+- =nix-no-uri-literal= rejects bare URI literals such as =https://example.org=;
+  use quoted strings instead.
+
+For example, =./a/../b= and =./a/${name}/..= fail. Interpolation is not a known
+component boundary: =./a/..${name}/b= and =./a/${name}../b= remain allowed.
+Paths written inside an interpolation expression are checked independently.
+Names such as =...= and =a..b= are allowed in paths starting with =./=.
+Ordinary strings and comments are allowed; dynamically constructed path values
+are not evaluated. Real path and URI expressions inside string interpolation
+are still checked as Nix expressions.
+
+These checks run through =nix fmt= and the existing formatting check. Violations
+are errors with no automatic fix. Diagnostic suppression comments cannot exempt
+these mandatory rules; blanket =ast-grep-ignore= directives are errors themselves.
+Cross-scope dependencies should be passed explicitly by the enclosing scope.
+The full pipeline checks formatted source: if nixfmt quotes a bare URI, the
+resulting string passes the URI rule. Violations remaining after formatting
+fail the run. Selecting only =ast-grep= checks the supplied source directly.
+The AST rules themselves do not rewrite source files.
 
 ** Formatting in package builds
 =lib.mkFlake= includes =treefmt-wrapper= in the downstream per-system =pkgs=
@@ -607,6 +636,15 @@ The shared flake-parts module defined in =pkgs/flake.nix= imports
 formatting check, and derives =projectRootFile= from =moduleLocation=.
 Consumers can configure the resulting formatter through =perSystem.treefmt=.
 
+The internal =ast-grep-rules.nix= attribute set defines the AST rule collection.
+=config.nix= serializes each rule with =builtins.toJSON= and joins the JSON
+documents for =ast-grep scan --inline-rules=. It creates no scanner configuration
+file or additional checker program, and adds no downstream configuration interface.
+All collection entries receive error severity and a comma-bearing =,mandatory=
+ID suffix. Ast-grep splits suppression rule lists on commas, preventing those
+lists from naming a mandatory ID. =--error=no-suppress-all= separately rejects
+blanket line/file suppression. Both mechanisms are covered by package regressions.
+
 *** Gitignore formatting convention
 The formatter is a Haskell Cabal project under =pkgs/pkgs/gitignore-fmt/cabal/=,
 built with Nixpkgs's Haskell package set. Pure formatting, file operations and the
@@ -719,6 +757,8 @@ Nix file and an Emacs Lisp semantic projection. Selecting from
 =prev= avoids resolving the check name to itself through the final test scope.
 The =treefmt-wrapper= suite selects =prev.treefmt-wrapper.tests.bibtex=,
 an independent derivation using the package's local fixtures and Python runner.
+The =ast-grep= suite selects =prev.treefmt-wrapper.tests.ast-grep= from the same
+package; its own fixtures and runner live under =tests/ast-grep/= there.
 The entry passes existing API checks and shared arguments to =lib.tests.mkChecks=,
 which builds the test scope, applies discovered overlays, and extracts checks.
 =callPackage= supplies each report wrapper's arguments;
@@ -784,14 +824,28 @@ temporary experiment directories or GAW archives.
 
 Run this suite alone with =nix build .#checks.x86_64-linux.treefmt-wrapper=.
 
+The =ast-grep= suite invokes the actual wrapper, both with the =ast-grep=
+formatter selected and alongside =nixfmt=. Cases assert the exact set of rule IDs
+reported for each input, including paths that violate both path rules. They cover
+path prefixes, complete parent components, interpolation boundaries, nested paths,
+bare and quoted URIs, legal dot-containing names, strings, comments and dynamic
+values. Each rule is tested against blanket and targeted suppression in preceding,
+trailing, block and file-level comments. Tree-sitter parse checks guard against invalid
+fixtures silently exercising parser recovery. Multi-file checks cover root,
+nested, space-containing, Unicode and leading-dash filenames. Checks compare
+bytes, mode, inode, mtime and file sets to ensure scanning does not rewrite files.
+A full-pipeline URI case verifies that nixfmt adds quotes before the AST check,
+allowing the resulting compliant string to pass.
+Run this suite with =nix build .#checks.x86_64-linux.ast-grep=.
+
 The =testApi= suite verifies the public test helpers with independent fixtures,
 including scope dependencies, extraction boundaries, separators and factory
 paths. Three extracted =pkgs.writeText= checks under =testApi/= are also built
 through the flake. The API suite and these real checks are supplied as existing
 =checks= at the root, independently of ordinary-suite discovery. The root also requires
 the complete output names to match the existing API checks plus =mergeAttrsRecursive=,
-=mkOverlays=, =packages=, =gitignore-fmt=, =org-fmt=, =text-fmt= and
-=treefmt-wrapper=, so missing or unexpected checks fail
+=mkOverlays=, =packages=, =gitignore-fmt=, =org-fmt=, =text-fmt=,
+=ast-grep= and =treefmt-wrapper=, so missing or unexpected checks fail
 evaluation.
 Adding an ordinary suite also requires updating this expected-name set.
 Existing aggregation assertions and report/check names are retained; API tests

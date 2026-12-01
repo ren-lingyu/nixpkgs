@@ -5,6 +5,38 @@
     excludes = lib.mkDefault [ ];
     on-unmatched = "fatal";
     formatter = {
+      ast-grep = {
+        command = lib.getExe pkgs.ast-grep;
+        options =
+          let
+            # Suppression lists split on commas, so they cannot name these mandatory IDs.
+            # no-suppress-all below also rejects blanket line/file suppression. Keep both:
+            # an ordinary rule ID plus a second suppressible comment rule is bypassable.
+            astGrepRules = lib.mapAttrsToList (
+              name: rule:
+              builtins.toJSON (
+                rule
+                // {
+                  id = "${name},mandatory";
+                  severity = "error";
+                }
+              )
+            ) (import ./ast-grep-rules.nix);
+          in
+          [
+            "scan"
+            "--error=no-suppress-all"
+            "--inline-rules"
+            (lib.concatStringsSep "\n---\n" astGrepRules)
+            "--"
+          ];
+        includes = [
+          "*.nix"
+          "**/*.nix"
+        ];
+        priority = 1;
+      };
+
       gitignore-fmt = {
         command = lib.getExe pkgs.gitignore-fmt;
         includes = [

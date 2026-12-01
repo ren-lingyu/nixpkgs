@@ -32,6 +32,7 @@ let
   };
   expectedNames_ = lib.sort builtins.lessThan (
     [
+      "ast-grep"
       "gitignore-fmt"
       "mergeAttrsRecursive"
       "org-fmt"

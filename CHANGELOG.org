@@ -34,6 +34,14 @@ Evaluation requires Nix 2.35 or another evaluator supporting path values in
   =.gitignore= and =*.gitignore= files, following the project's whitelist
   convention. Operational failures are reported explicitly, and original files
   are preserved on failure.
+- Add mandatory =ast-grep= AST checks for Nix files through the shared formatter
+  and formatting check. Reject explicit complete =..= components in relative,
+  absolute, home-relative, lookup and interpolated paths, respecting interpolation
+  boundaries. Require all path literals to start with =./= and reject bare URI
+  literals, which must be written as quoted strings. Run these checks after
+  source formatting and check the normalized result.
+  AST rules have no automatic fixes or suppression-comment exemptions;
+  cross-scope dependencies must be passed explicitly.
 - Extend treefmt with Lisp formatters: =lisplens= for Scheme and
   =elisp-autofmt= for Emacs Lisp.
 - Extend treefmt with =bibtex-tidy= for root and nested UTF-8 =.bib= files,
