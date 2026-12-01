@@ -15,9 +15,13 @@ domain rules, groups and directory-based export; tests builds its own fixed
 point and extracts checks. Neither behavior needs changing just to expose the
 generic wrapper. Namespace aggregation can require a scope with newScope.
 
-Recommendation, not yet adopted or implemented: explicitly forward overlays from
-root lib as lib.overlays.mkOverlays, keeping tree descriptors/selectors internal;
-document constructor/implicit-rule semantics and test the root export boundary.
+The owner clarified the intended layering: packages.mkOverlays organizes package
+sets, tests.mkChecks organizes checks, and generic mkOverlays constructs overlay
+extensions from directories. They prefer removing the llib.overlays namespace
+and exposing llib.mkOverlays directly. This supersedes the agent's initial
+lib.overlays.mkOverlays forwarding recommendation; implementation is not yet
+authorized. Keep tree descriptors/selectors internal, document constructor and
+implicit-rule semantics, and verify the root export boundary when implementing.
 No new selector/tree API, package group semantics or test assembly changes are
 implied. No project files were changed and no Nix command was run in this review.
 Next: owner decision on the public exposure and implementation scope. Older
