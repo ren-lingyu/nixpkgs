@@ -1,6 +1,36 @@
 # Current project state
 
-## Current objective: expose generic overlay aggregation to downstream domains
+## Generic mkOverlays exposure: implemented; validation pending
+
+The owner approved the small change summarized in conversation. Filesystem lib
+now inherits mkOverlays directly from overlayTree; private and root flake libs
+explicitly forward mkOverlays, removing the library overlays namespace. The
+overlays suite directory is renamed mkOverlays, including its fixtures; nine
+calls, suite/report/diagnostic names and the expected check name are updated.
+Read-only comparison of all 30 moved files against HEAD confirms only those
+expected text changes, with identical fixtures and assertions. README documents
+the generic public function, its arguments and domain-layer relationship;
+CHANGELOG adds lib.mkOverlays to the open initial-release Added section. No
+aggregation algorithm, package/test implementation, root overlay output or
+selector API changed. No project staging was performed. git diff --check passed.
+
+Validation uses tmp/mk-overlays-source, a full source copy including the
+untracked renamed suite, so Git flake filtering does not omit it. The owner
+authorized repeated scoped formatting, full flake check and export evaluation
+there, each with timeout 120s. Export evaluation passed: filesystem lib, private
+subflake lib and root lib all expose a function mkOverlays and no overlays
+namespace; root names are mergeAttrsRecursive, mkFlake, mkOverlays, packages,
+tests. Formatting timed out fetching Emacs/Prettier before processing files.
+Full flake check evaluated the new mkOverlays report and all x86_64-linux checks
+successfully, then timed out while fetching build dependencies (exit 124).
+Neither command is claimed to have completed; no assertion failure was reported.
+All 186 snapshot files matched worktree bytes after the first timeout. Requested
+permission to retry those two commands once with 600s limits; do not auto-retry
+on timeout. After successful formatting, synchronize only the eight authorized
+formatter targets back and compare the complete source snapshot again. Keep
+independent mkChecks assembly tests and all existing case assertions unchanged.
+
+### Inspection baseline and rationale
 
 The owner wants downstream projects to build their own domain-specific helpers
 from the overlay mechanism shared by packages and tests, and requested inspection
@@ -19,12 +49,10 @@ The owner clarified the intended layering: packages.mkOverlays organizes package
 sets, tests.mkChecks organizes checks, and generic mkOverlays constructs overlay
 extensions from directories. They prefer removing the llib.overlays namespace
 and exposing llib.mkOverlays directly. This supersedes the agent's initial
-lib.overlays.mkOverlays forwarding recommendation; implementation is not yet
-authorized. Keep tree descriptors/selectors internal, document constructor and
+lib.overlays.mkOverlays forwarding recommendation. Keep tree descriptors/selectors internal, document constructor and
 implicit-rule semantics, and verify the root export boundary when implementing.
 No new selector/tree API, package group semantics or test assembly changes are
-implied. No project files were changed and no Nix command was run in this review.
-Next: owner decision on the public exposure and implementation scope. Older
+implied. The initial review changed no project files and ran no Nix command. Older
 public-interface notes describe the existing boundary, which this request would
 extend once implemented; no compatibility commitment has been requested.
 
