@@ -1,5 +1,28 @@
 # Current project state
 
+## Current task: remove the patched Nix workaround
+
+The owner requested removing the nix-flake-patched packaging, default devShell
+and tests because builtins.getFlake now avoids the nested path subflake setup.
+This is retirement of the workaround, not evidence that its upstream bugs are
+fixed. Worktree was clean at task start. Removed the six package/patch/test files
+under pkgs/pkgs/nix-flake-patched plus its suite entry; removed root packages.nix
+alias and check argument, tests/default argument and expected check, private
+release input and package constructor forwarding, nix overlay group and default
+mkFlake devShell. Default formatter overlay and getFlake loading remain intact.
+README and open initial-release Added content were synchronized, preserving the
+Nix 2.35/path-valued-getFlake evaluator requirement and release state/header.
+No generic formatter patch exclusions or file-tracking rules were removed:
+elisp-autofmt still uses a patch. Independent test assembly fixtures are untouched.
+
+Source/documentation edits pass git diff --check. Private pkgs/flake.lock still
+needs pruning of the removed release input and its exclusive transitive nodes;
+retain all remaining locked revisions and keep root flake.lock unchanged. Await
+authorization for lock regeneration, scoped formatting and full flake check.
+No Nix command or project staging has run for this new task yet. Remaining
+references to the workaround are in the not-yet-pruned private lock and historical
+GAW knowledge; former active descriptions below refer to the pre-removal state.
+
 ## Generic mkOverlays exposure: committed and validated
 
 The owner approved the small change summarized in conversation. Filesystem lib
