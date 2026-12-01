@@ -1,5 +1,29 @@
 # Current project state
 
+## Current objective: expose generic overlay aggregation to downstream domains
+
+The owner wants downstream projects to build their own domain-specific helpers
+from the overlay mechanism shared by packages and tests, and requested inspection
+only. Current clean project sources already define llib.overlays.mkOverlays in
+pkgs/lib/default.nix and forward it through the private subflake's lib. Root
+flake.lib explicitly forwards mkFlake, mergeAttrsRecursive, packages and tests,
+but omits overlays. The generic signature is root, overlayFile, optional
+implicitOverlays and extraArgs; results are named standard final: prev overlays.
+packages and tests actually share discoverTree/mkOverlaysFromTree internally,
+rather than calling the public-shaped mkOverlays wrapper directly. Packages adds
+domain rules, groups and directory-based export; tests builds its own fixed
+point and extracts checks. Neither behavior needs changing just to expose the
+generic wrapper. Namespace aggregation can require a scope with newScope.
+
+Recommendation, not yet adopted or implemented: explicitly forward overlays from
+root lib as lib.overlays.mkOverlays, keeping tree descriptors/selectors internal;
+document constructor/implicit-rule semantics and test the root export boundary.
+No new selector/tree API, package group semantics or test assembly changes are
+implied. No project files were changed and no Nix command was run in this review.
+Next: owner decision on the public exposure and implementation scope. Older
+public-interface notes describe the existing boundary, which this request would
+extend once implemented; no compatibility commitment has been requested.
+
 ## BibTeX formatting and golden regressions: committed
 
 The owner approved implementation of the no-consumer-dependency regression plan.
