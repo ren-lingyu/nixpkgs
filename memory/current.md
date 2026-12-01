@@ -1,13 +1,13 @@
 # Current project state
 
-## Generic mkOverlays exposure: implemented and validated; staged by owner
+## Generic mkOverlays exposure: committed and validated
 
 The owner approved the small change summarized in conversation. Filesystem lib
 now inherits mkOverlays directly from overlayTree; private and root flake libs
 explicitly forward mkOverlays, removing the library overlays namespace. The
 overlays suite directory is renamed mkOverlays, including its fixtures; nine
 calls, suite/report/diagnostic names and the expected check name are updated.
-Read-only comparison of all 30 moved files against HEAD confirms only those
+Read-only comparison of all 30 moved files against the pre-change baseline confirmed only those
 expected text changes, with identical fixtures and assertions. README documents
 the generic public function, its arguments and domain-layer relationship;
 CHANGELOG adds lib.mkOverlays to the open initial-release Added section. No
@@ -44,11 +44,15 @@ git diff --name-only was empty afterward. No lockfile, project source or index
 change was introduced by final validation. Independent mkChecks assembly tests
 and all existing case assertions remain unchanged.
 
-The implementation/documentation/rename changes remain staged by the owner,
-awaiting review or commit direction; the agent did not stage or commit project
-files. The old isolated source snapshot is no longer needed for current checks
-and must be refreshed before reuse after any further edits. No new tests or
-broader validation are needed unless changes or failures justify them.
+The owner committed the implementation, documentation and suite rename as
+`feat(lib): expose generic directory-based mkOverlays`. A read-only tree comparison
+confirmed all 186 paths, file modes and object IDs match the reviewed index
+snapshot exactly; project status is clean. No post-commit runtime rerun was
+needed or performed: the final validation above used the same content. The agent
+did not stage or commit project files. This task has no pending implementation
+or validation work. The old isolated source snapshot is no longer needed for
+current checks and must be refreshed before reuse after further edits. No new
+tests or broader validation are needed unless changes or failures justify them.
 
 ### Inspection baseline and rationale
 
