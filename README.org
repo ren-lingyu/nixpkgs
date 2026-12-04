@@ -82,9 +82,20 @@ these repository-specific exclusions are not inherited by consumers.
 | XML                      | xmllint.                                                                                        |
 | Python                   | ruff-format, line length 100.                                                                   |
 | TOML                     | taplo.                                                                                          |
+| C / C++                  | clang-format, using the default style unless the project supplies a configuration.              |
+| Rust                     | rustfmt, targeting Rust edition 2024 by default.                                                |
+| Go                       | gofmt.                                                                                          |
+| Lua                      | stylua.                                                                                         |
+| Java                     | google-java-format.                                                                             |
+| Kotlin                   | ktlint.                                                                                         |
+| Zig                      | zig fmt, including =.zon= files.                                                                |
+| Fortran (=.f90=)         | fprettify.                                                                                      |
+| Typst                    | typstyle, indent 2 and line width 100.                                                          |
+| Fish                     | fish_indent.                                                                                    |
+| CMake                    | cmake-format, matching =.cmake= and =CMakeLists.txt= files.                                     |
 | Scheme (=.scm=)          | =lisplens format=.                                                                              |
 | Emacs Lisp (=.el=)       | elisp-autofmt.                                                                                  |
-| Plain text (=.txt=)      | text-fmt, converting CRLF to LF and adding a final LF to nonempty files when needed.            |
+| Plain text (=.txt=)      | text-fmt, excluding CMakeLists.txt; normalizes CRLF and adds a final LF when needed.            |
 | Org (=.org=)             | org-fmt, using Emacs's native Org parser and serializer.                                        |
 | BibTeX (=.bib=)          | bibtex-tidy, indent 2, field alignment 14 and blank lines between entries.                      |
 | Gitignore files          | gitignore-fmt, matching root and nested =gitignore=, =.gitignore= and =*.gitignore= files.      |
@@ -702,8 +713,10 @@ export and rendering. See the repository tests below for their scope.
 
 *** Plain text formatting
 =text-fmt= is an independent Haskell Cabal package built with Nixpkgs's Haskell
-package set. Shared treefmt selects only root and nested =.txt= files; it is not
-a fallback formatter for unmatched files.
+package set. Shared treefmt selects only root and nested =.txt= files, excluding
+=CMakeLists.txt= files, which are handled by =cmake-format=. It is not a fallback
+formatter for unmatched files. The exclusion applies to treefmt's file selection,
+not to the standalone =text-fmt= command.
 
 The formatter operates on raw bytes using four rules:
 

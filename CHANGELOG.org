@@ -52,10 +52,17 @@ Evaluation requires Nix 2.35 or another evaluator supporting path values in
   without changing property values, order or duplicates. Other normalization
   is delegated to Org's native serializer, without formatting embedded
   programming languages or adding special-block adapters.
-- Extend treefmt with =text-fmt= for root and nested =.txt= files.
+- Extend treefmt with =text-fmt= for root and nested =.txt= files, excluding
+  =CMakeLists.txt= files.
   Normalize CRLF to LF and append a final LF to nonempty unterminated files,
   preserving other bytes including whitespace and blank lines. Reject NUL
   and inputs whose normalization would not be idempotent.
+- Extend shared treefmt coverage with =clang-format= (C/C++), =rustfmt= (Rust),
+  =gofmt= (Go), =stylua= (Lua), =google-java-format= (Java), =ktlint= (Kotlin),
+  =zig fmt= (Zig), =fprettify= (Fortran), =typstyle= (Typst), =fish_indent=
+  (Fish) and =cmake-format= (CMake). Use two-space indentation and line width
+  100 for Typst. Route =CMakeLists.txt= files to =cmake-format= rather than
+  =text-fmt=, without relaxing the fatal unmatched-file policy.
 
 *** =lib.mkOverlays=
 - Construct named overlay extensions from directory trees, with caller-supplied

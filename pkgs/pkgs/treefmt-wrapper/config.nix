@@ -55,6 +55,10 @@
           "*.txt"
           "**/*.txt"
         ];
+        excludes = [
+          "CMakeLists.txt"
+          "**/CMakeLists.txt"
+        ];
       };
 
       org-fmt = {
@@ -178,6 +182,63 @@
     taplo = {
       enable = true;
       package = pkgs.taplo;
+    };
+
+    clang-format = {
+      enable = true;
+      package = pkgs.clang-tools;
+    };
+
+    rustfmt = {
+      enable = true;
+      package = pkgs.rustfmt;
+    };
+
+    gofmt = {
+      enable = true;
+      package = pkgs.go;
+    };
+
+    stylua = {
+      enable = true;
+      package = pkgs.stylua;
+    };
+
+    google-java-format = {
+      enable = true;
+      package = pkgs.google-java-format;
+    };
+
+    ktlint = {
+      enable = true;
+      package = pkgs.ktlint;
+    };
+
+    zig = {
+      enable = true;
+      package = pkgs.zig;
+    };
+
+    fprettify = {
+      enable = true;
+      package = pkgs.fprettify;
+    };
+
+    typstyle = {
+      enable = true;
+      package = pkgs.typstyle;
+      indentWidth = 2;
+      lineWidth = 100;
+    };
+
+    fish_indent = {
+      enable = true;
+      package = pkgs.fish;
+    };
+
+    cmake-format = {
+      enable = true;
+      package = pkgs.cmake-format;
     };
   };
 }
